@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">晴天网关</string>
+    <string name="gateway_service_description">晴天网关 本地服务状态</string>
+    <string name="gateway_initialized">晴天网关 本地服务已初始化</string>
+</resources>
+

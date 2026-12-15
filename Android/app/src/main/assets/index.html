@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>晴天网关</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><svg class="logo" viewBox="0 0 40 40" fill="none" stroke="#edc787" stroke-width="2.1" stroke-linecap="round"><path d="M9 24a11 11 0 1 1 22 0M20 2v4m-13 1 3 3m20 0 3-3M2 20h4m28 0h4M5 26h30M10 31h20M16 36h8"/><path fill="#edc787" stroke="none" d="M11 24a9 9 0 1 1 18 0Z"/></svg>
+<div><strong>晴天网关</strong><small>SUNNY</small></div>
+<button class="pill" data-do="help"><i data-i="shield"></i>仅限本机</button></header>
+<main>
+<section id="home">
+<div class="hero">
+<canvas id="waves"></canvas>
+<div class="dial"><canvas id="ring" width="720" height="720"></canvas>
+<button id="power" data-do="power" aria-label="启动网关"><i data-i="power"></i><span id="powerLabel">启动网关</span></button></div>
+<div class="state"><b></b><span id="phase">网关已停止</span><em></em><time>00:00:00</time></div>
+</div>
+<p class="error" hidden></p>
+<h2>模型服务 <button data-tab="models">全部模型 <i data-i="right"></i></button></h2>
+<div class="providers">
+<button data-do="gpt"><span class="icon gpt"><i data-i="gpt"></i></span><strong>GPT</strong><i data-i="right"></i><small id="gptState">连接 Codex</small></button>
+<button data-do="kimi"><span class="icon kimi"><i data-i="kimi"></i></span><strong>Kimi</strong><i data-i="right"></i><small id="kimiState">连接 Kimi</small></button>
+</div>
+<button class="google card" data-do="google"><span class="icon"><i data-i="gemini"></i></span><strong>Gemini</strong><span class="badges">PG / AIS</span><small id="googleState">登录 Google</small><i data-i="right"></i></button>
+<h2>接入信息 <button data-do="help"><i data-i="help"></i>接入指南</button></h2>
+<div class="card">
+<button class="row" data-do="url"><span>Base URL</span><code>http://127.0.0.1:8317/v1</code><i data-i="copy"></i></button>
+<button class="row" data-do="key"><span>API Key</span><code id="key">au-••••••••••••</code><i data-i="copy"></i></button>
+</div>
+</section>
+<section id="models" hidden>
+<h1>模型</h1>
+<div class="card">
+<button class="row" data-do="gpt"><span class="icon gpt"><i data-i="gpt"></i></span>GPT · Codex <i data-i="right"></i></button>
+<button class="row" data-do="kimi"><span class="icon kimi"><i data-i="kimi"></i></span>Kimi <i data-i="right"></i></button>
+<button class="row" data-do="google"><span class="icon googleIcon"><i data-i="gemini"></i></span>Gemini · Google 账号<i data-i="right"></i></button>
+<button class="row" data-do="ais"><span class="icon gpt"><i data-i="key"></i></span>AI Studio 直连<small id="aisState">API Key</small><i data-i="right"></i></button>
+</div>
+<h2>可用模型 <button data-do="refresh"><i data-i="refresh"></i>刷新</button></h2>
+<div class="modes"><button data-mode="all" class="chosen">默认</button><button data-mode="web">可联网</button><button data-mode="plain">不搜索</button></div>
+<div class="pair filters"><input id="query" type="search" placeholder="查找模型或别名" aria-label="查找模型"><select id="level" aria-label="推理强度"></select></div>
+<p id="modeHint">点按复制模型 ID。仅列出支持所选档位的模型。</p>
+<div class="card" id="list"></div>
+<button class="secondary" data-do="info">复制接入信息</button>
+</section>
+<section id="studio" hidden>
+<h1>调试台</h1>
+<div class="card panel">
+<label>模型<select id="pick"></select></label>
+<div class="pair"><label>推理强度<select id="effort"></select></label><label>联网搜索<select id="search"></select></label></div>
+<button id="resolved" class="row" data-do="resolved"><code id="route"></code><i data-i="copy"></i></button>
+</div>
+<p id="studioHint"></p>
+<button class="secondary" id="connect" data-tab="models">配置模型</button>
+<details class="card panel"><summary>系统提示词与生成参数</summary>
+<textarea id="system" placeholder="系统提示词，例如角色设定" rows="3"></textarea>
+<div class="pair">
+<label>温度<input id="temperature" type="number" min="0" max="2" step="any" placeholder="默认"></label>
+<label>Top P<input id="top_p" type="number" min="0" max="1" step="any" placeholder="默认"></label>
+<label>Top K<input id="top_k" type="number" min="1" max="1000" placeholder="默认"></label>
+<label>最大输出 tokens<input id="max_tokens" type="number" min="1" max="1048576" placeholder="默认"></label>
+</div>
+<label class="check"><input type="checkbox" id="jsonMode">JSON 格式回复</label>
+<p>留空使用上游默认值。部分模型不支持自定义采样或同时启用搜索和 JSON。</p>
+<button class="secondary" id="resetParams">恢复默认参数</button>
+</details>
+<h2>试聊 <button id="clear">清空对话</button></h2>
+<div id="chat"></div>
+<textarea id="prompt" placeholder="输入一条消息…" rows="3"></textarea>
+<p id="trialStatus" role="status"></p>
+<div class="pair actions"><button class="secondary" id="payload">复制请求</button><button class="primary" id="run">发送</button></div>
+<p>发送会使用所选服务的额度。对话仅保留在本页内存中，切换模型会清空历史。</p>
+</section>
+<section id="settings" hidden>
+<h1>运行设置</h1>
+<h2>后台运行</h2>
+<div class="card">
+<button class="row" data-do="bubble"><i data-i="bubble"></i>悬浮窗保活<span class="switch"></span></button>
+<button class="row" data-do="notice"><i data-i="bell"></i>前台通知 <small id="notice"></small><i data-i="right"></i></button>
+<button class="row" data-do="battery"><i data-i="battery"></i>电池优化 <small id="battery"></small><i data-i="right"></i></button>
+</div>
+<p id="bubbleHint"></p>
+<h2>网关管理</h2>
+<div class="card">
+<button class="row" data-do="rotate"><i data-i="key"></i>重置本机密钥<i data-i="right"></i></button>
+<button class="row" data-do="help"><i data-i="help"></i>接入指南<i data-i="right"></i></button>
+<button class="row" data-do="about"><i data-i="shield"></i>关于与致谢<small>1.2</small><i data-i="right"></i></button>
+</div>
+</section>
+</main>
+<nav><button data-tab="home" class="selected"><i data-i="home"></i>网关</button><button data-tab="models"><i data-i="models"></i>模型</button><button data-tab="studio"><i data-i="chat"></i>调试</button><button data-tab="settings"><i data-i="settings"></i>设置</button></nav>
+<div id="mask" hidden><article role="dialog" aria-modal="true"><div class="handle"></div><button class="close" data-do="close" aria-label="关闭"><i data-i="close"></i></button><h1 id="title"></h1><div id="content"></div></article></div>
+<script src="app.js"></script><script src="studio.js"></script>
+</body></html>
+
+

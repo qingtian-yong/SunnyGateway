@@ -1,0 +1,20 @@
+config-version: 8
+server:
+  host: "127.0.0.1"
+  port: 8317
+  commercial-mode: true
+  max-request-body-bytes: 33554432
+management:
+  allow-remote: false
+  secret-key: "@ADMIN@"
+  disable-control-panel: true
+access:
+  api-keys: ["@KEY@"]
+oauth:
+  auth-dir: "./accounts"
+observability:
+  logs:
+    logging-to-file: false
+    request-log: false
+  usage:
+    usage-statistics-enabled: true
