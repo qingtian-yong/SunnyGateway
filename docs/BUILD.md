@@ -28,6 +28,7 @@ try {
 ```powershell
 .\core.ps1 -Tools $tools -Arch host
 node tests/core.cjs "$tools\sunny-test.exe"
+node tests/core.cjs "$tools\sunny-test.exe" --no-ais
 ```
 
 测试使用本机模拟上游，覆盖模型列表、搜索工具选择、JSON 和 SSE 响应。真实账号的授权、额度与模型可用性需单独验证。

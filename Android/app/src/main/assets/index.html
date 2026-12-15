@@ -25,7 +25,7 @@
 <button data-do="gpt"><span class="icon gpt"><i data-i="gpt"></i></span><strong>GPT</strong><i data-i="right"></i><small id="gptState">连接 Codex</small></button>
 <button data-do="kimi"><span class="icon kimi"><i data-i="kimi"></i></span><strong>Kimi</strong><i data-i="right"></i><small id="kimiState">连接 Kimi</small></button>
 </div>
-<button class="google card" data-do="google"><span class="icon"><i data-i="gemini"></i></span><strong>Gemini</strong><span class="badges">PG / AIS</span><small id="googleState">登录 Google</small><i data-i="right"></i></button>
+<button class="google card" data-do="google"><span class="icon"><i data-i="gemini"></i></span><strong>Gemini</strong><span class="badges">PG</span><small id="googleState">登录 Google</small><i data-i="right"></i></button>
 <h2>接入信息 <button data-do="help"><i data-i="help"></i>接入指南</button></h2>
 <div class="card">
 <button class="row" data-do="url"><span>Base URL</span><code>http://127.0.0.1:8317/v1</code><i data-i="copy"></i></button>
@@ -43,7 +43,7 @@
 <h2>可用模型 <button data-do="refresh"><i data-i="refresh"></i>刷新</button></h2>
 <div class="modes"><button data-mode="all" class="chosen">默认</button><button data-mode="web">可联网</button><button data-mode="plain">不搜索</button></div>
 <div class="pair filters"><input id="query" type="search" placeholder="查找模型或别名" aria-label="查找模型"><select id="level" aria-label="推理强度"></select></div>
-<p id="modeHint">点按复制模型 ID。仅列出支持所选档位的模型。</p>
+<p id="modeHint">点按复制模型 ID。仅 Gemini 4 和 GPT-6.3 系列按模型能力提供推理档位。</p>
 <div class="card" id="list"></div>
 <button class="secondary" data-do="info">复制接入信息</button>
 </section>
@@ -88,7 +88,7 @@
 <div class="card">
 <button class="row" data-do="rotate"><i data-i="key"></i>重置本机密钥<i data-i="right"></i></button>
 <button class="row" data-do="help"><i data-i="help"></i>接入指南<i data-i="right"></i></button>
-<button class="row" data-do="about"><i data-i="shield"></i>关于与致谢<small>1.2</small><i data-i="right"></i></button>
+<button class="row" data-do="about"><i data-i="shield"></i>关于与致谢<small>1.3</small><i data-i="right"></i></button>
 </div>
 </section>
 </main>

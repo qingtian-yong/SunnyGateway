@@ -53,7 +53,7 @@ final class Studio {
     }
     static String config(Context c){
         String key=Local.prefs(c).getString("ais","");
-        if(key.isEmpty())return "";
+        if(key.trim().isEmpty())return "";
         StringBuilder models=new StringBuilder();
         for(String id:Local.prefs(c).getString("aisModel","").split(",")){
             if(!allowed(id))continue;

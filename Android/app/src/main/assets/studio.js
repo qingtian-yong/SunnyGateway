@@ -40,10 +40,11 @@ function visibleModels(){
  return bases.map(m=>m+tail).filter(id=>ids.has(id)&&id.toLowerCase().includes(q));
 }
 function syncStudio(){
- const next=failed?[]:[...cat.models].sort();
+ const next=failed||state.phase!=='on'?[]:cat.models.filter(id=>state.ais||!id.startsWith('ais-')).sort();
  if(next.length===ids.size&&next.every(x=>ids.has(x))&&$('#level').length)return;
  ids=new Set(next);bases=next.filter(id=>splitModel(id).base===id);
  options($('#level'),Object.entries(levels).filter(([v])=>!v||bases.some(b=>ids.has(b+suffix(v)))));
+ $('#level').hidden=$('#level').disabled;
  const selected=$('#pick').value;
  options($('#pick'),bases.length?bases.map(id=>[id,id]):[['','暂无可用模型']],selected);
  updateEffort();updateRoute();
@@ -52,6 +53,7 @@ function updateEffort(){
  const b=$('#pick').value;
  if(previousBase!==b){clearChat();previousBase=b}
  options($('#effort'),Object.entries(levels).filter(([v])=>!v||ids.has(b+suffix(v))));
+ $('#effort').parentElement.hidden=$('#effort').disabled;
 }
 function route(){return $('#pick').value+suffix($('#effort').value)+suffix($('#search').value)}
 function updateRoute(){

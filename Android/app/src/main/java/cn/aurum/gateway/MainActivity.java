@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
                 .put("suffix",Local.key(this).substring(Local.key(this).length()-4));
             for(String id:new String[]{"gpt","kimi"})out.put(id,prefs.getString(id+"Model",""));
             out.put("google",SunBridge.status(this));
-            out.put("ais",prefs.contains("ais")?prefs.getString("aisModel","").split(",").length:0);
+            out.put("ais",!prefs.getString("ais","").trim().isEmpty()?prefs.getString("aisModel","").split(",").length:0);
             emit("state",out);
         }catch(Exception ignored){}
     }
@@ -249,6 +249,7 @@ public class MainActivity extends Activity {
                     JSONObject cfg=new JSONObject(param);
                     String model=cfg.getString("model").trim(),key=cfg.getString("key").trim();
                     if(model.toLowerCase(java.util.Locale.ROOT).matches("(models/)?(ais-)?(pg-)?(4a|gemini-4-argon)(-.*)?"))throw new Exception();
+                    if(model.toLowerCase(java.util.Locale.ROOT).matches("(models/)?ais-.*"))throw new Exception();
                     if(!model.matches("[A-Za-z0-9._:/-]{1,120}")||!key.matches("[!-~]{8,512}"))throw new Exception();
                     prefs.edit().putString(value,key).putString(value+"Model",model).apply();
                     restart();toast("已保存，调用时将使用上游额度");emit("saved",new JSONObject());

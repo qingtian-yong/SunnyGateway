@@ -20,7 +20,9 @@ object SunBridge {
     private fun runtime(c: Context) = (c.applicationContext as BridgeApplication).runtime
     private fun signedIn(r: BridgeRuntime) = r.state.snapshot.accounts.any { it.enabled && it.signedIn && !it.loginRequired }
 
-    @JvmStatic fun levels(model: String) = Catalog.fallbackThinkingLevels(model).map { it.lowercase() }
+    @JvmStatic fun levels(model: String) =
+        if (SunnyCatalog.hasEffort(model)) Catalog.fallbackThinkingLevels(model).map { it.lowercase() }
+        else emptyList()
 
     @JvmStatic fun open(c: Context) {
         c.getSharedPreferences("gateway", 0).edit().putBoolean("google", true).apply()

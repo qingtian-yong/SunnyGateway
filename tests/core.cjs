@@ -29,7 +29,7 @@ const mock=http.createServer(async(req,res)=>{
   }
   res.end();return;
  }
- assert.ok(['gpt-test','kimi-test','gemini-4-neon','gemini-4-hydrogen','gemini-4-neon-high','gemini-3.6-flash-minimal'].includes(body.model),body.model);
+ assert.ok(['gpt-test','kimi-test','gemini-4-neon','gemini-4-hydrogen','gemini-4-neon-high','gemini-3.6-flash'].includes(body.model),body.model);
  assert.equal(req.url,'/v1/chat/completions');
  const choice={role:'assistant',content:'ok-'+body.model};
  const obj={id:'chatcmpl-test',model:body.model,created:123,object:'chat.completion',choices:[{index:0,message:choice,finish_reason:'stop'}]};
@@ -40,20 +40,28 @@ const mock=http.createServer(async(req,res)=>{
  }else{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(obj))}
 });
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const device=process.argv[3];
+const noAis=process.argv.includes('--no-ais');
+const device=process.argv.slice(3).find(arg=>arg!=='--no-ais');
 const adb=process.env.ADB||'adb';
 if(device&&!/^emulator-\d+$/.test(device))throw Error('Only use a dedicated test emulator');
 const run=(...args)=>require('node:child_process').execFileSync(adb,['-s',device,...args],{windowsHide:true});
 mock.listen(0,'127.0.0.1',async()=>{
- const port=mock.address().port,gw=port+1;
+ const port=mock.address().port;
+ const probe=http.createServer();
+ await new Promise((resolve,reject)=>probe.once('error',reject).listen(0,'127.0.0.1',resolve));
+ const gw=probe.address().port;
+ await new Promise(resolve=>probe.close(resolve));
  const key='client-test-123',admin='admin-test-456';
  let y=fs.readFileSync(path.join(__dirname,'../Android/app/src/main/assets/base.yaml'),'utf8').replace('@KEY@',key).replace('@ADMIN@',admin).replace('8317',gw);
  y+='\napi-keys:\n  openai-compatibility:\n';
  for(const p of ['gpt','kimi']) y+='    - name: "'+p+'-direct"\n      base-url: "http://127.0.0.1:'+port+'/v1"\n      keys: [{api-key: "upstream-only"}]\n      models: [{name: "'+p+'-test"}]\n';
  y+='    - name: "sunny-google"\n      base-url: "http://127.0.0.1:'+port+'/v1"\n      keys: [{api-key: "upstream-only"}]\n      models:\n';
- for(const [name,alias] of [['gemini-4-neon','4n'],['gemini-4-hydrogen','4h'],['gemini-4-neon-high','4n-high'],['gemini-3.6-flash-minimal','pg-gemini-3.6-flash-minimal'],['gemini-4-argon','4a']])y+='        - name: "'+name+'"\n        - name: "'+name+'"\n          alias: "'+alias+'"\n';
- y+='  gemini:\n    - name: sunny-ais\n      base-url: "http://127.0.0.1:'+port+'"\n      keys: [{api-key: "ais-only"}]\n      models:\n        - name: "gemini-4-hydrogen"\n          alias: "ais-gemini-4-hydrogen"\n          thinking: {levels: ["low","medium","high","xhigh"]}\n';
- y+='  codex:\n    - name: codex-mock\n      base-url: "http://127.0.0.1:'+port+'/v1"\n      keys: [{api-key: "upstream-only"}]\n      models: [{name: "codex-test"}]\n';
+ for(const [name,alias] of [['gemini-4-neon','4n'],['gemini-4-hydrogen','4h'],['gemini-4-neon-high','4n-high'],['gemini-3.6-flash','pg-gemini-3.6-flash'],['gemini-4-argon','4a']])y+='        - name: "'+name+'"\n        - name: "'+name+'"\n          alias: "'+alias+'"\n';
+ if(noAis){
+   // A manually entered ID on another provider must not impersonate AI Studio.
+   y+='    - name: "gpt-extra"\n      base-url: "http://127.0.0.1:'+port+'/v1"\n      keys: [{api-key: "upstream-only"}]\n      models: [{name: "ais-gemini-4-hydrogen"}]\n';
+ }else y+='  gemini:\n    - name: sunny-ais\n      base-url: "http://127.0.0.1:'+port+'"\n      keys: [{api-key: "ais-only"}]\n      models:\n        - name: "gemini-4-hydrogen"\n          alias: "ais-gemini-4-hydrogen"\n          thinking: {levels: ["low","medium","high","xhigh"]}\n        - name: "gemini-3.6-flash"\n          alias: "ais-gemini-3.6-flash"\n          thinking: {levels: ["low","high"]}\n';
+ y+='  codex:\n    - name: codex-mock\n      base-url: "http://127.0.0.1:'+port+'/v1"\n      keys: [{api-key: "upstream-only"}]\n      models: [{name: "codex-test"}, {name: "gpt-6.3-astra", thinking: {levels: ["low","high"]}}, {name: "gpt-6.2-astra", thinking: {levels: ["low","high"]}}, {name: "gpt-6.30-test", thinking: {levels: ["low"]}}]\n';
  fs.writeFileSync(path.join(root,'config.yaml'),y);
  const binary=path.resolve(process.argv[2]);
  const remote='/data/local/tmp/aurum-'+port;
@@ -83,6 +91,21 @@ mock.listen(0,'127.0.0.1',async()=>{
   assert.ok((await api(mg+'oauth-session?state='+login.state,admin,null,'DELETE')).ok);
   console.log('auth isolation and Codex login start/cancel OK');
   assert.ok(!models.some(m=>/4a|argon/.test(m)));
+  assert.ok(models.includes('gpt-6.3-astra-high-web'));
+  if(noAis){
+   assert.ok(!models.some(id=>id.startsWith('ais-')));
+   assert.ok(models.includes('pg-gemini-3.6-flash-web'));
+   for(const id of ['ais-gemini-4-hydrogen','ais-gemini-4-hydrogen-high-web']){
+    assert.equal((await api('/v1/chat/completions',key,{model:id,messages:[]})).status,400);
+   }
+   console.log('No AIS key: hidden and unroutable, PG retained');
+   return;
+  }
+  for(const id of ['gpt-6.2-astra','gpt-6.30-test','ais-gemini-3.6-flash']){
+   assert.ok(models.includes(id) && models.includes(id+'-web'));
+   assert.ok(!models.some(m=>m.startsWith(id+'-low')));
+  }
+  assert.equal((await api('/v1/chat/completions',key,{model:'ais-gemini-4-missing',messages:[]})).status,400);
   for(const model of ['4a','4a-high-web','pg-gemini-4-argon','ais-gemini-4-argon-plain']){
    assert.equal((await api('/v1/chat/completions',key,{model,messages:[]})).status,400);
   }
@@ -97,7 +120,7 @@ mock.listen(0,'127.0.0.1',async()=>{
    assert.equal(!!captured.tools?.some(t=>t.googleSearch),suffix==='-web');
    console.log(model,'AIS OK');
   }
-  for (const name of ['4n','4h','gemini-4-neon','gemini-4-hydrogen','4n-high','pg-gemini-3.6-flash-minimal','codex-test']){
+  for (const name of ['4n','4h','gemini-4-neon','gemini-4-hydrogen','4n-high','pg-gemini-3.6-flash','codex-test']){
    for(const suffix of ['web','plain']){
     const model=name+'-'+suffix;
     assert.ok(models.includes(model),model);
@@ -108,7 +131,7 @@ mock.listen(0,'127.0.0.1',async()=>{
     assert.equal(response.status,200,output);
     assert.ok(captured);
     if(name==='4n-high')assert.equal(captured.model,'gemini-4-neon-high');
-    if(name.startsWith('pg-'))assert.equal(captured.model,'gemini-3.6-flash-minimal');
+    if(name.startsWith('pg-'))assert.equal(captured.model,'gemini-3.6-flash');
     const hasSearch=name==='codex-test'?!!captured.tools?.some(t=>t.type==='web_search'):!!captured.web_search_options;
     assert.equal(hasSearch,suffix==='web',model+' '+JSON.stringify(captured));
     console.log(model,'tool selection OK');

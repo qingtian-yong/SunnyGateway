@@ -103,7 +103,7 @@ function renderCatalog(){
  }
  syncStudio();
  const list=$('#list');list.replaceChildren();
- if(!cat.models.length||failed){
+ if(!ids.size||failed){
   const p=document.createElement('p');p.textContent=state.phase!=='on'?'启动网关后，可在这里查看模型。':failed?'暂时无法获取模型，请稍后刷新。':'尚无模型。请先连接上方的账号或配置 API Key。';list.append(p);
  }else for(const model of visibleModels()){
   const b=document.createElement('button');b.className='row';b.textContent=model;
@@ -134,8 +134,9 @@ function receive(event,d){
  if(event==='catalog'){cat=d;failed=false;renderCatalog();return}
  if(event==='unreachable'){failed=true;renderCatalog();return}
  $('#googleState').textContent=d.ais?(d.google==='登录 Google'?'AIS · '+d.ais+' 个模型':'PG + AIS'):d.google||'登录 Google';
+ $('.badges').textContent=d.ais?'PG / AIS':'PG';
  $('#aisState').textContent=d.ais?d.ais+' 个模型':'API Key';
- const update=state.phase!==d.phase||state.gpt!==d.gpt||state.kimi!==d.kimi;
+ const update=state.phase!==d.phase||state.gpt!==d.gpt||state.kimi!==d.kimi||state.ais!==d.ais;
  state=d;document.body.className=d.phase;
  if(d.phase!=='on'){cat={accounts:[],models:[]};failed=false;loading=false;if(['login','waiting'].includes(sheet))closeSheet()}
  if(update)renderCatalog();
@@ -181,7 +182,7 @@ document.addEventListener('click',e=>{
   btn('查看模型',()=>{closeSheet();tab('models')},'primary');
  }else if(a==='rotate')confirmAction('重置密钥','旧密钥会立即失效，运行中的网关将重启。请同步更新客户端。',()=>send('rotate'));
  else if(a==='about'){
-  show('about','晴天网关 1.2');note('基于 CLIProxyAPI v8 · 466d4c9\n仅监听 127.0.0.1，支持 /v1/models、/v1/chat/completions 和 /v1/responses。');
+  show('about','晴天网关 1.3');note('基于 CLIProxyAPI v8 · 466d4c9\n仅监听 127.0.0.1，支持 /v1/models、/v1/chat/completions 和 /v1/responses。');
   note('请求会经本机转发至所选服务商。上游凭据存储在应用私有目录，已关闭系统备份。请仅向信任的客户端提供本机密钥。');
   note('特别致谢 · GG Gateway\nGoldenglowMeow/GGGateway · AGPL-3.0\n感谢 GG 的 Google 账号接入、模型目录和推理支持。晴天修改了界面、模型路由、端口和服务生命周期。');
   note('CLIProxyAPI · MIT License\nCopyright (c) 2025-2005.9 Luis Pater\nCopyright (c) 2025.9-present Router-For.ME');

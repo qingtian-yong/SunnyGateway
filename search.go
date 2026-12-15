@@ -12,7 +12,22 @@ import (
 
 func sunnyBlocked(id string) bool {
 	id = strings.ToLower(strings.TrimSpace(id))
-	for _, prefix := range []string{"models/", "ais-", "pg-"} {
+	id = strings.TrimPrefix(id, "models/")
+	if strings.HasPrefix(id, "ais-") {
+		// Reserve AIS IDs for registered Gemini API key routes, including generated suffixes.
+		base := strings.TrimSuffix(strings.TrimSuffix(id, "-web"), "-plain")
+		if pos := strings.LastIndexByte(base, '-'); pos > 0 {
+			switch base[pos+1:] {
+			case "minimal", "low", "medium", "high", "xhigh", "max", "none", "auto":
+				base = base[:pos]
+			}
+		}
+		providers := registry.GetGlobalRegistry().GetModelProviders(base)
+		if len(providers) != 1 || providers[0] != "gemini" {
+			return true
+		}
+	}
+	for _, prefix := range []string{"ais-", "pg-"} {
 		id = strings.TrimPrefix(id, prefix)
 	}
 	for _, name := range []string{"gemini-4-argon", "4a"} {
@@ -47,8 +62,13 @@ func sunnyProvider(id string) string {
 	return ""
 }
 
+func sunnyFamily(id, family string) bool {
+	return id == family || strings.HasPrefix(id, family+"-") || (family == "gemini-4" && strings.HasPrefix(id, family+"."))
+}
+
 func sunnyLevels(id, provider string) []string {
-	if provider != "ais" && provider != "codex" {
+	if !((provider == "ais" && sunnyFamily(strings.TrimPrefix(id, "ais-"), "gemini-4")) ||
+		(provider == "codex" && sunnyFamily(id, "gpt-6.3"))) {
 		return nil
 	}
 	if provider == "ais" {
