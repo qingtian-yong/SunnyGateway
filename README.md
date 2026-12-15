@@ -2,7 +2,7 @@
 
 # 晴天网关 · Sunny Gateway
 
-**[下载 Android 版 v1.2（APK，69.2 MiB）](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.2/SunnyGateway-1.2.apk)**　·　[版本说明与校验文件](https://github.com/qingtian-yong/SunnyGateway/releases/tag/v1.2)　·　[下载宣传图](https://raw.githubusercontent.com/qingtian-yong/SunnyGateway/main/docs/sunny-gateway.png)
+**[下载 Android 版 v1.2（APK，69.2 MiB）](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.2/SunnyGateway-1.2.apk)**　·　[版本说明与校验文件](https://github.com/qingtian-yong/SunnyGateway/releases/tag/v1.2)　·　[下载宣传图](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.2/sunny-gateway.png)
 
 在安卓手机上运行的本地 AI 反向代理。把 Codex、Gemini 和 Kimi 接到同一个 OpenAI 兼容地址。在同机运行的 SillyTavern（酒馆）或其他 RP 客户端里，换模型时只需换模型 ID。
 
