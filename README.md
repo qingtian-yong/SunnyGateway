@@ -1,12 +1,18 @@
-[![晴天网关 · 为 RP 与酒馆连接 AI 模型](docs/sunny-gateway.png)](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.2/SunnyGateway-1.2.apk)
+[![晴天网关 · 为 RP 与酒馆连接 AI 模型](docs/sunny-gateway.png)](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.4/SunnyGateway-1.4.apk)
 
 # 晴天网关 · Sunny Gateway
 
-**[下载 Android 版 v1.2（APK，69.2 MiB）](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.2/SunnyGateway-1.2.apk)**　·　[版本说明与校验文件](https://github.com/qingtian-yong/SunnyGateway/releases/tag/v1.2)　·　[下载宣传图](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.2/sunny-gateway.png)
+**[下载 Android 版 v1.4（APK，69.2 MiB）](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.4/SunnyGateway-1.4.apk)**　·　[版本说明与校验文件](https://github.com/qingtian-yong/SunnyGateway/releases/tag/v1.4)　·　[下载宣传图](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.4/sunny-gateway.png)
 
 在安卓手机上运行的本地 AI 反向代理。把 Codex、Gemini 和 Kimi 接到同一个 OpenAI 兼容地址。在同机运行的 SillyTavern（酒馆）或其他 RP 客户端里，换模型时只需换模型 ID。
 
 支持 **Android 10 及以上**，安装包内含 ARM64 和 x86_64 两种架构。需自备有权限的账号或 API Key。角色卡和对话由你的 RP 客户端管理。
+
+## 检查更新
+
+从旧版升级，请先用上方链接下载 1.4，直接覆盖安装即可。从 1.4 起，打开「设置 → 检查更新」可查询本项目的 GitHub 正式版，无需启动网关。发现新版后可查看发布页，或点「下载 APK」在浏览器中下载，再按 Android 系统提示安装。
+
+检查只在手动点击时发起，不会发送模型密钥或聊天内容。若 GitHub 暂时不可达，可点「重新检查」或直接查看[发布页](https://github.com/qingtian-yong/SunnyGateway/releases)。
 
 ## 把酒馆接到晴天
 
@@ -33,7 +39,7 @@
 | Gemini | Google 账号（PG），或 Google AI Studio API Key（AIS） |
 | Kimi | Kimi Code 设备授权，或 Moonshot 中国站 API Key |
 
-**1.3 模型列表规则**
+**模型列表规则**
 
 - 保存 Google AI Studio 密钥后才显示 `ais-` 模型。移除密钥后，列表与调试台同步隐藏这些模型。Google 账号接入的 PG 模型独立保留。
 - 仅 Gemini 4 和 GPT-6.3 系列按上游支持的档位显示推理强度。其他模型保留默认调用方式和原有的搜索选项。

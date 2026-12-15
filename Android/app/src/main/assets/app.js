@@ -112,7 +112,32 @@ function renderCatalog(){
  }
  if(!list.children.length){const p=document.createElement('p');p.textContent='当前账号没有匹配此模式的模型。';list.append(p)}
 }
+let checkingUpdate=false;
+function checkUpdate(){
+ show('update','检查更新');
+ note('正在从 GitHub 获取晴天网关的最新正式版…');
+ if(checkingUpdate)return;
+ checkingUpdate=true;
+ $('#updateStatus').textContent='检查中…';
+ send('checkUpdate');
+}
+function updateResult(failed,latest){
+ checkingUpdate=false;
+ const title=failed?'检查失败':latest?'发现新版本 v'+latest:'已是最新版本';
+ $('#updateStatus').textContent=title;
+ if(sheet!=='update')return;
+ show('update',title);
+ if(failed){
+  note('未能获取正式版安装包信息。请检查网络或稍后重试，也可前往 GitHub 查看。');
+  btn('重新检查',checkUpdate,'primary');
+ }else if(latest){
+  note('当前版本 v'+state.version+'。下载完成后，请打开 APK 并按系统提示更新。');
+  btn('下载 APK · v'+latest,()=>send('downloadUpdate'),'primary');
+ }else note('当前版本 v'+state.version+'，暂无更新。');
+ btn('查看 GitHub 发布页',()=>send('releaseNotes'));
+}
 function receive(event,d){
+ if(event==='update'||event==='updateFailed'){updateResult(event==='updateFailed',d.latest);return}
  if(event==='reply'){finishTrial(d);return}
  if(event==='aisSaved'||event==='aisError'){
   saving=false;
@@ -133,6 +158,7 @@ function receive(event,d){
  }
  if(event==='catalog'){cat=d;failed=false;renderCatalog();return}
  if(event==='unreachable'){failed=true;renderCatalog();return}
+ $('#version').textContent=d.version?'v'+d.version:'';
  $('#googleState').textContent=d.ais?(d.google==='登录 Google'?'AIS · '+d.ais+' 个模型':'PG + AIS'):d.google||'登录 Google';
  $('.badges').textContent=d.ais?'PG / AIS':'PG';
  $('#aisState').textContent=d.ais?d.ais+' 个模型':'API Key';
@@ -181,8 +207,9 @@ document.addEventListener('click',e=>{
   note('3. 在「模型」中点按复制模型 ID。使用期间保持网关运行，可在设置中打开悬浮窗。');
   btn('查看模型',()=>{closeSheet();tab('models')},'primary');
  }else if(a==='rotate')confirmAction('重置密钥','旧密钥会立即失效，运行中的网关将重启。请同步更新客户端。',()=>send('rotate'));
+ else if(a==='checkUpdate')checkUpdate();
  else if(a==='about'){
-  show('about','晴天网关 1.3');note('基于 CLIProxyAPI v8 · 466d4c9\n仅监听 127.0.0.1，支持 /v1/models、/v1/chat/completions 和 /v1/responses。');
+  show('about','晴天网关 '+(state.version||''));note('基于 CLIProxyAPI v8 · 466d4c9\n仅监听 127.0.0.1，支持 /v1/models、/v1/chat/completions 和 /v1/responses。');
   note('请求会经本机转发至所选服务商。上游凭据存储在应用私有目录，已关闭系统备份。请仅向信任的客户端提供本机密钥。');
   note('特别致谢 · GG Gateway\nGoldenglowMeow/GGGateway · AGPL-3.0\n感谢 GG 的 Google 账号接入、模型目录和推理支持。晴天修改了界面、模型路由、端口和服务生命周期。');
   note('CLIProxyAPI · MIT License\nCopyright (c) 2025-2005.9 Luis Pater\nCopyright (c) 2025.9-present Router-For.ME');

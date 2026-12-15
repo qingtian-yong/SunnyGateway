@@ -10,7 +10,7 @@ val releaseSigningValues = listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PAS
     .associateWith { providers.environmentVariable(it).orNull }
 val devSigningValues = listOf("ANDROID_DEV_KEYSTORE_PATH", "ANDROID_DEV_KEYSTORE_PASSWORD", "ANDROID_DEV_KEY_ALIAS", "ANDROID_DEV_KEY_PASSWORD")
     .associateWith { providers.environmentVariable(it).orNull }
-val releaseRepository = providers.environmentVariable("GG_RELEASE_REPOSITORY").orElse("GoldenglowMeow/GGGateway")
+val releaseRepository = providers.environmentVariable("GG_RELEASE_REPOSITORY").orElse("qingtian-yong/SunnyGateway")
 
 android {
     namespace = "com.gggateway.app"
@@ -21,8 +21,8 @@ android {
         ndk.abiFilters += listOf("arm64-v8a", "x86_64")
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
         resValue("string", "gg_release_repository", releaseRepository.get())
     }
 

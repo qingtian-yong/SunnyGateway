@@ -1,5 +1,6 @@
 package cn.aurum.gateway;
 import com.gggateway.app.R;
+import com.gggateway.gateway.SunnyUpdates;
 import com.gggateway.app.SunBridge;
 import android.app.*;
 import android.content.*;
@@ -20,6 +21,9 @@ public class MainActivity extends Activity {
     private final ExecutorService studioIo=Executors.newFixedThreadPool(2);
     private Studio trial;
     private boolean discovering;
+    private boolean checking;
+    private SunnyUpdates.Update available;
+    private String installed = "";
     private final Handler handler=new Handler(Looper.getMainLooper());
     private volatile boolean active, busy;
     private boolean wantBubble;
@@ -47,6 +51,9 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         prefs=Local.prefs(this);
+        try {
+            installed=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+        } catch(PackageManager.NameNotFoundException ignored) {}
         web=new WebView(this);
         web.setBackgroundColor(Color.rgb(16,16,18));
         FrameLayout container=new FrameLayout(this);
@@ -104,6 +111,7 @@ public class MainActivity extends Activity {
                 .put("battery",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
                 .put("suffix",Local.key(this).substring(Local.key(this).length()-4));
             for(String id:new String[]{"gpt","kimi"})out.put(id,prefs.getString(id+"Model",""));
+            out.put("version",installed);
             out.put("google",SunBridge.status(this));
             out.put("ais",!prefs.getString("ais","").trim().isEmpty()?prefs.getString("aisModel","").split(",").length:0);
             emit("state",out);
@@ -178,10 +186,37 @@ public class MainActivity extends Activity {
         }else new java.io.File(getFilesDir(),"config.yaml").delete();
         status();
     }
+    private void checkUpdate(){
+        if(checking)return;
+        checking=true;
+        available=null;
+        studioIo.execute(()->{
+            try{
+                SunnyUpdates.Update result=SunnyUpdates.check(installed);
+                JSONObject data=new JSONObject().put("latest",result==null?"":result.getVersion());
+                runOnUiThread(()->{
+                    checking=false;
+                    available=result;
+                    emit("update",data);
+                });
+            }catch(Exception e){
+                runOnUiThread(()->{
+                    checking=false;
+                    emit("updateFailed",new JSONObject());
+                });
+            }
+        });
+    }
     private void execute(String a,String value,String param){
         if(!active)return;
         boolean provider=value.equals("gpt")||value.equals("kimi");
         switch(a){
+            case "checkUpdate":checkUpdate();break;
+            case "releaseNotes":
+                open(Uri.parse(available==null?SunnyUpdates.RELEASES:available.getNotes()));break;
+            case "downloadUpdate":
+                if(available!=null)open(Uri.parse(available.getDownload()));
+                break;
             case "aisKey":
                 open(Uri.parse("https://aistudio.google.com/apikey"));break;
             case "aisSave":
