@@ -20,8 +20,11 @@ object SunnyUpdates {
     private fun parse(version: String): AppReleaseVersion? =
         AppReleaseVersion.parse(if (version.count { it == '.' } == 1) "$version.0" else version)
 
+    @JvmStatic fun due(lastCheck: Long, now: Long): Boolean =
+        lastCheck <= 0L || now < lastCheck || now - lastCheck >= TimeUnit.DAYS.toMillis(1)
+
     internal fun select(body: String, installed: String): Update? {
-        val current = parse(installed) ?: throw IOException("Unknown installed version")
+        val current = parse(installed.removeSuffix("-dev")) ?: throw IOException("Unknown installed version")
         val releases = parseJson(body) as? JsonArray ?: throw IOException("Invalid release list")
         val latest = releases.mapNotNull { release ->
             if (release["draft"].boolean != false || release["prerelease"].boolean != false) return@mapNotNull null

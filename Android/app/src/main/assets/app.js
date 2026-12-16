@@ -112,8 +112,34 @@ function renderCatalog(){
  }
  if(!list.children.length){const p=document.createElement('p');p.textContent='当前账号没有匹配此模式的模型。';list.append(p)}
 }
-let checkingUpdate=false;
+let checkingUpdate=false,changesShown=false,pendingUpdate='';
+function updateNotices(){
+ const toggle=$('[data-do="autoUpdates"]');
+ toggle.setAttribute('aria-checked',String(state.autoUpdates));
+ toggle.querySelector('.switch').classList.toggle('enabled',state.autoUpdates);
+ if(!state.autoUpdates)pendingUpdate='';
+ // Never replace an account, settings or chat screen with a background result.
+ if(sheet||page!=='home'||document.hidden)return;
+ if(state.showChanges&&!changesShown){
+  changesShown=true;
+  show('changes','晴天网关 v'+state.version+' 更新内容');
+  if(state.version.replace(/-dev$/,'')==='1.5'){
+   note('修复部分 Google 账号刷新后找不到 Gemini 4 Neon（4N）的问题。启动网关后，可在模型列表中搜索 4n。');
+   note('发现新版本时会弹窗提醒。可在「设置 → 版本更新」关闭自动检查，或跳过某个版本。');
+  }else btn('查看 GitHub 发布页',()=>send('releaseNotes'));
+  btn('知道了',closeSheet,'primary');
+  send('changesSeen');
+ }else if(pendingUpdate){
+  const version=pendingUpdate;
+  pendingUpdate='';
+  showUpdate(false,version);
+ }else if(state.autoUpdates&&state.updateDue&&!checkingUpdate){
+  state.updateDue=false;
+  send('checkUpdate','auto');
+ }
+}
 function checkUpdate(){
+ pendingUpdate='';
  show('update','检查更新');
  note('正在从 GitHub 获取晴天网关的最新正式版…');
  if(checkingUpdate)return;
@@ -121,12 +147,21 @@ function checkUpdate(){
  $('#updateStatus').textContent='检查中…';
  send('checkUpdate');
 }
-function updateResult(failed,latest){
+function updateResult(failed,d){
+ const manual=checkingUpdate;
  checkingUpdate=false;
- const title=failed?'检查失败':latest?'发现新版本 v'+latest:'已是最新版本';
- $('#updateStatus').textContent=title;
- if(sheet!=='update')return;
- show('update',title);
+ if(!manual&&(failed||!state.autoUpdates))return;
+ const latest=d.latest;
+ $('#updateStatus').textContent=failed?'检查失败':latest?'发现新版本 v'+latest:'已是最新版本';
+ if(manual){
+  if(sheet==='update')showUpdate(failed,latest);
+ }else if(d.automatic&&latest&&!d.skipped){
+  pendingUpdate=latest;
+  updateNotices();
+ }
+}
+function showUpdate(failed,latest){
+ show('update',$('#updateStatus').textContent);
  if(failed){
   note('未能获取正式版安装包信息。请检查网络或稍后重试，也可前往 GitHub 查看。');
   btn('重新检查',checkUpdate,'primary');
@@ -135,9 +170,13 @@ function updateResult(failed,latest){
   btn('下载 APK · v'+latest,()=>send('downloadUpdate'),'primary');
  }else note('当前版本 v'+state.version+'，暂无更新。');
  btn('查看 GitHub 发布页',()=>send('releaseNotes'));
+ if(latest){
+  btn('稍后再说',closeSheet);
+  btn('跳过此版本',()=>{send('skipUpdate');closeSheet()});
+ }
 }
 function receive(event,d){
- if(event==='update'||event==='updateFailed'){updateResult(event==='updateFailed',d.latest);return}
+ if(event==='update'||event==='updateFailed'){updateResult(event==='updateFailed',d);return}
  if(event==='reply'){finishTrial(d);return}
  if(event==='aisSaved'||event==='aisError'){
   saving=false;
@@ -173,7 +212,8 @@ function receive(event,d){
  $('time').textContent=[Math.floor(d.elapsed/3600),Math.floor(d.elapsed/60)%60,d.elapsed%60].map(v=>String(v).padStart(2,'0')).join(':');
  $('#key').textContent='au-••••••••••••'+d.suffix;
  $('.error').hidden=!d.error;$('.error').textContent=d.error;
- $('.switch').classList.toggle('enabled',d.bubble);
+ $('[data-do="bubble"] .switch').classList.toggle('enabled',d.bubble);
+ updateNotices();
  $('#notice').textContent=d.notices?'已允许':'未允许';
  $('#battery').textContent=d.battery?'不受限制':'系统管理';
  $('#bubbleHint').textContent=(d.floating?'悬浮球已显示，可拖动或点击返回。':d.bubble?'网关运行时会显示悬浮球。':'开启后需允许在其他应用上层显示。')+'系统省电策略仍可能暂停网关。';
@@ -207,6 +247,7 @@ document.addEventListener('click',e=>{
   note('3. 在「模型」中点按复制模型 ID。使用期间保持网关运行，可在设置中打开悬浮窗。');
   btn('查看模型',()=>{closeSheet();tab('models')},'primary');
  }else if(a==='rotate')confirmAction('重置密钥','旧密钥会立即失效，运行中的网关将重启。请同步更新客户端。',()=>send('rotate'));
+ else if(a==='autoUpdates')send('autoUpdates',state.autoUpdates?'off':'on');
  else if(a==='checkUpdate')checkUpdate();
  else if(a==='about'){
   show('about','晴天网关 '+(state.version||''));note('基于 CLIProxyAPI v8 · 466d4c9\n仅监听 127.0.0.1，支持 /v1/models、/v1/chat/completions 和 /v1/responses。');

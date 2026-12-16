@@ -102,6 +102,13 @@ public class MainActivity extends Activity {
     private void toast(String text){
         runOnUiThread(()->{if(!isDestroyed())Toast.makeText(this,text,Toast.LENGTH_SHORT).show();});
     }
+    private boolean autoUpdates(){
+        return prefs.getBoolean("autoUpdates",true);
+    }
+    private boolean updateDue(){
+        return !checking && autoUpdates() && SunnyUpdates.due(
+            prefs.getLong("lastUpdateCheck",0),System.currentTimeMillis());
+    }
     private void status(){
         try{
             JSONObject out=new JSONObject().put("phase",Gateway.phase).put("error",Gateway.error)
@@ -111,7 +118,9 @@ public class MainActivity extends Activity {
                 .put("battery",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
                 .put("suffix",Local.key(this).substring(Local.key(this).length()-4));
             for(String id:new String[]{"gpt","kimi"})out.put(id,prefs.getString(id+"Model",""));
-            out.put("version",installed);
+            out.put("version",installed)
+                .put("showChanges",!installed.equals(prefs.getString("changesSeen","")))
+                .put("autoUpdates",autoUpdates()).put("updateDue",updateDue());
             out.put("google",SunBridge.status(this));
             out.put("ais",!prefs.getString("ais","").trim().isEmpty()?prefs.getString("aisModel","").split(",").length:0);
             emit("state",out);
@@ -186,14 +195,16 @@ public class MainActivity extends Activity {
         }else new java.io.File(getFilesDir(),"config.yaml").delete();
         status();
     }
-    private void checkUpdate(){
-        if(checking)return;
+    private void checkUpdate(boolean automatic){
+        if(checking || (automatic && !updateDue()))return;
         checking=true;
-        available=null;
+        prefs.edit().putLong("lastUpdateCheck",System.currentTimeMillis()).apply();
         studioIo.execute(()->{
             try{
                 SunnyUpdates.Update result=SunnyUpdates.check(installed);
-                JSONObject data=new JSONObject().put("latest",result==null?"":result.getVersion());
+                String latest=result==null?"":result.getVersion();
+                JSONObject data=new JSONObject().put("latest",latest).put("automatic",automatic)
+                    .put("skipped",latest.equals(prefs.getString("skippedUpdate","")));
                 runOnUiThread(()->{
                     checking=false;
                     available=result;
@@ -202,6 +213,7 @@ public class MainActivity extends Activity {
             }catch(Exception e){
                 runOnUiThread(()->{
                     checking=false;
+                    if(!automatic)available=null;
                     emit("updateFailed",new JSONObject());
                 });
             }
@@ -211,7 +223,14 @@ public class MainActivity extends Activity {
         if(!active)return;
         boolean provider=value.equals("gpt")||value.equals("kimi");
         switch(a){
-            case "checkUpdate":checkUpdate();break;
+            case "changesSeen":
+                prefs.edit().putString("changesSeen",installed).apply();break;
+            case "autoUpdates":
+                prefs.edit().putBoolean("autoUpdates","on".equals(value)).apply();status();break;
+            case "skipUpdate":
+                if(available!=null)prefs.edit().putString("skippedUpdate",available.getVersion()).apply();
+                break;
+            case "checkUpdate":checkUpdate("auto".equals(value));break;
             case "releaseNotes":
                 open(Uri.parse(available==null?SunnyUpdates.RELEASES:available.getNotes()));break;
             case "downloadUpdate":

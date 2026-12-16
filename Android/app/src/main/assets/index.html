@@ -88,13 +88,18 @@
 <div class="card">
 <button class="row" data-do="rotate"><i data-i="key"></i>重置本机密钥<i data-i="right"></i></button>
 <button class="row" data-do="help"><i data-i="help"></i>接入指南<i data-i="right"></i></button>
+</div>
+<h2>版本更新</h2>
+<div class="card">
+<button class="row" data-do="autoUpdates" role="switch" aria-checked="true"><i data-i="bell"></i>自动检查更新<span class="switch enabled"></span></button>
 <button class="row" data-do="checkUpdate"><i data-i="refresh"></i>检查更新<small id="updateStatus" aria-live="polite"></small><i data-i="right"></i></button>
 <button class="row" data-do="about"><i data-i="shield"></i>关于与致谢<small id="version"></small><i data-i="right"></i></button>
 </div>
+<p>打开应用时通过 GitHub 检查正式版，每 24 小时最多自动检查一次。发现新版时会弹窗提醒。</p>
 </section>
 </main>
 <nav><button data-tab="home" class="selected"><i data-i="home"></i>网关</button><button data-tab="models"><i data-i="models"></i>模型</button><button data-tab="studio"><i data-i="chat"></i>调试</button><button data-tab="settings"><i data-i="settings"></i>设置</button></nav>
-<div id="mask" hidden><article role="dialog" aria-modal="true"><div class="handle"></div><button class="close" data-do="close" aria-label="关闭"><i data-i="close"></i></button><h1 id="title"></h1><div id="content"></div></article></div>
+<div id="mask" hidden><article role="dialog" aria-modal="true" aria-labelledby="title"><div class="handle"></div><button class="close" data-do="close" aria-label="关闭"><i data-i="close"></i></button><h1 id="title"></h1><div id="content"></div></article></div>
 <script src="app.js"></script><script src="studio.js"></script>
 </body></html>
 
