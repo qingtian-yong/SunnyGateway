@@ -1,8 +1,14 @@
-[![晴天网关 · 为 RP 与酒馆连接 AI 模型](docs/sunny-gateway.png)](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.4/SunnyGateway-1.4.apk)
+[![晴天网关 v1.5 · 点击下载 Android 测试版](docs/sunny-gateway.png)](https://raw.githubusercontent.com/qingtian-yong/SunnyGateway/c63a171d5d956bb84f022688d4e0d5608730fd31/SunnyGateway-1.5-dev.apk)
 
 # 晴天网关 · Sunny Gateway
 
-**[下载 Android 版 v1.4（APK，69.2 MiB）](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.4/SunnyGateway-1.4.apk)**　·　[版本说明与校验文件](https://github.com/qingtian-yong/SunnyGateway/releases/tag/v1.4)　·　[下载宣传图](https://github.com/qingtian-yong/SunnyGateway/releases/download/v1.4/sunny-gateway.png)
+**[下载 Android 版 v1.5（测试版 APK，69.2 MiB）](https://raw.githubusercontent.com/qingtian-yong/SunnyGateway/c63a171d5d956bb84f022688d4e0d5608730fd31/SunnyGateway-1.5-dev.apk)**
+
+[版本说明](https://github.com/qingtian-yong/SunnyGateway/releases/tag/v1.5-dev) · [校验文件](https://raw.githubusercontent.com/qingtian-yong/SunnyGateway/c63a171d5d956bb84f022688d4e0d5608730fd31/SHA256SUMS.txt) · [下载宣传图](https://raw.githubusercontent.com/qingtian-yong/SunnyGateway/main/docs/sunny-gateway.png)
+
+**v1.5 修复了部分 Google 账号找不到 Gemini 4N 的问题，并新增版本更新弹窗。**
+
+测试版可与旧版共存，无需卸载旧版。请先停止旧版网关，再打开「晴天网关 测试版」重新登录。两版的账号和设置相互独立。
 
 在安卓手机上运行的本地 AI 反向代理。把 Codex、Gemini 和 Kimi 接到同一个 OpenAI 兼容地址。在同机运行的 SillyTavern（酒馆）或其他 RP 客户端里，换模型时只需换模型 ID。
 
@@ -10,9 +16,9 @@
 
 ## 检查更新
 
-从旧版升级，请先用上方链接下载 1.4，直接覆盖安装即可。从 1.4 起，打开「设置 → 检查更新」可查询本项目的 GitHub 正式版，无需启动网关。发现新版后可查看发布页，或点「下载 APK」在浏览器中下载，再按 Android 系统提示安装。
+首次打开 v1.5 会显示本次更新内容。此后在首页每 24 小时最多自动检查一次 GitHub 正式版。发现新版时，可以下载 APK、稍后再说或跳过该版本。
 
-检查只在手动点击时发起，不会发送模型密钥或聊天内容。若 GitHub 暂时不可达，可点「重新检查」或直接查看[发布页](https://github.com/qingtian-yong/SunnyGateway/releases)。
+在「设置 → 版本更新」中可以关闭自动检查，也可以随时手动检查。检查时不会发送模型密钥或聊天内容。旧版的更新检查只显示正式版，安装本次测试版请使用上方下载链接。
 
 ## 把酒馆接到晴天
 
@@ -57,7 +63,7 @@
 
 ## 开发与致谢
 
-[构建与测试](docs/BUILD.md) · [AGPL-3.0](LICENSE) · [第三方声明](Android/app/src/main/assets/NOTICES.txt)
+[v1.5 测试版源码](https://github.com/qingtian-yong/SunnyGateway/tree/v1.5-dev) · [构建与测试](https://github.com/qingtian-yong/SunnyGateway/blob/v1.5-dev/docs/BUILD.md) · [AGPL-3.0](LICENSE) · [第三方声明](Android/app/src/main/assets/NOTICES.txt)
 
 晴天网关基于 [GG Gateway](https://github.com/GoldenglowMeow/GGGateway) 的 Android 和共享代码开发，沿用其 Google 账号接入与模型能力，修改了界面、模型路由、端口与服务生命周期，新增本机调试台和多服务接入。感谢原项目作者。
 
