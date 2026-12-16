@@ -138,10 +138,9 @@ data class Catalog(val entries: List<CatalogEntry>, val usesDefaults: Boolean) {
     } ?: default
 
     companion object {
-        // Capability codes from MakerSuite ListModels: 1 = text output, 21 = image output, 22 = audio/music output.
         private const val CAPABILITY_TEXT_OUTPUT = 1
-        private const val CAPABILITY_IMAGE_OUTPUT = 21
-        private const val CAPABILITY_AUDIO_OUTPUT = 22
+        // ListModels: image/video generation, image/audio output, live bidi, TTS and music generation.
+        private val NON_CHAT_CAPABILITIES = setOf(19, 20, 21, 22, 26, 37, 53)
         private val validId = Regex("[a-z0-9_.-]+")
         val thinkingSuffixes = listOf("-minimal", "-low", "-medium", "-high", "-xhigh")
 
@@ -223,12 +222,14 @@ data class Catalog(val entries: List<CatalogEntry>, val usesDefaults: Boolean) {
             return rows.mapNotNull { row ->
                 val name = row[0].text?.takeIf { it.startsWith("models/") }?.removePrefix("models/") ?: return@mapNotNull null
                 val capabilities = row[64].items.mapNotNull { it.integer }
+                // Interactions mode 1 is agent-only. Mode 2 (e.g. Neon) also supports generateContent.
+                val interactionsOnly = row[78][3].integer == 1
                 val hasNonChatPayload = row[66].items.isNotEmpty() || row[68].items.isNotEmpty() ||
-                    row[75].items.isNotEmpty() || row[76].items.isNotEmpty() ||
-                    row[78].present != null || row[89].items.isNotEmpty()
+                    row[70].items.isNotEmpty() || row[75].items.isNotEmpty() ||
+                    row[76].items.isNotEmpty() || interactionsOnly || row[89].items.isNotEmpty()
                 if (!name.matches(validId) || isExcludedAlias(name) || row[7].items.none { it.text == "generateContent" } ||
-                    CAPABILITY_TEXT_OUTPUT !in capabilities || CAPABILITY_IMAGE_OUTPUT in capabilities ||
-                    CAPABILITY_AUDIO_OUTPUT in capabilities || hasNonChatPayload) return@mapNotNull null
+                    CAPABILITY_TEXT_OUTPUT !in capabilities || capabilities.any { it in NON_CHAT_CAPABILITIES } ||
+                    hasNonChatPayload) return@mapNotNull null
                 val limit = row[6].long
                 val modes = row[82].items.mapNotNull { it.integer }
                 // Capabilities: 25 = thinking, 52 = thinking_level.

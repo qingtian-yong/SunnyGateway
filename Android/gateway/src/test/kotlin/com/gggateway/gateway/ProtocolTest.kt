@@ -546,6 +546,24 @@ class ProtocolTest {
         assertEquals("pg-gemini-4-carbon", catalog.list(ApiProtocol.OPENAI, emptyMap())["data"].at(0)["id"].text)
     }
 
+    @Test fun dualModeChatDiscoveryStillRejectsAgentAndMediaModels() {
+        fun row(id: String, mode: Int, capability: Int? = null, video: Boolean = false) = wire(
+            0 to value("models/$id"),
+            7 to wireList(value("generateContent")),
+            64 to wireList(value(1), value(capability)),
+            70 to if (video) wireList(value(1)) else null,
+            78 to wire(3 to value(mode)),
+        )
+        val rows = listOf(
+            row("gemini-4-neon", 2),
+            row("agent-only", 1),
+            row("video-config", 2, video = true),
+            row("gemini-4-argon", 2),
+        ) + listOf(19, 20, 21, 22, 26, 37, 53).map { row("media-$it", 2, it) }
+        val models = Catalog.parse(wireList(JsonArray(rows)).toString())
+        assertEquals(listOf("gemini-4-neon"), models.map { it.name })
+    }
+
     @Test fun listModelsParsesThinkingLevelsAndRejectsNoThinkingSuffix() {
         fun row(id: String, capabilities: List<Int>, thinkingConfig: JsonArray? = null): JsonArray = wire(
             0 to value("models/$id"),

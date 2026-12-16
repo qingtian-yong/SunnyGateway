@@ -56,6 +56,39 @@ class LocalGatewayTest {
         }
     }
 
+    @Test fun refreshRestoresDualModeNeonRoutesAndChatFromAnOldCatalog() = runBlocking {
+        val account = Account(label = "fixture", signedIn = true, models = listOf(CatalogModel("gemini-3.6-flash")))
+        val neon = wire(
+            0 to value("models/gemini-4-neon"), 7 to wireList(value("generateContent")),
+            64 to wireList(value(1), value(25), value(52)),
+            71 to wire(6 to wireList(value(3), value(5))),
+            78 to wire(2 to value(1), 3 to value(2)),
+            82 to wireList(value(3)),
+        )
+        // A second model keeps an accidentally filtered Neon from triggering the empty-list defaults.
+        val flash = wire(0 to value("models/gemini-3.6-flash"), 7 to wireList(value("generateContent")),
+            64 to wireList(value(1)))
+        fixture(listOf(account), benefitTierReply = { 200 to "[1]" },
+            listModelsReply = wireList(wireList(neon, flash)).toString()) { service ->
+            val refreshed = service.state.snapshot.accounts.single()
+            assertEquals(AccountTier.PRO, refreshed.tier)
+            val routes = SunnyCatalog.routes(Catalog.merge(listOf(refreshed)))
+            val freeRoutes = SunnyCatalog.routes(Catalog.merge(listOf(refreshed.copy(tier = AccountTier.FREE))))
+            assertNull(freeRoutes["4n"])
+            assertEquals("gemini-3.6-flash", freeRoutes["gemini-3.6-flash"])
+            assertEquals("gemini-4-neon", routes["4n"])
+            assertEquals("gemini-4-neon-high", routes["pg-gemini-4-neon-high"])
+            assertNull(routes["4n-low"])
+            assertContains(service.request("/v1/models").body(), "pg-gemini-4-neon")
+            val model = assertNotNull(routes["4n-xhigh"])
+            assertEquals("gemini-4-neon-xhigh", model)
+            val response = service.request("/v1/chat/completions",
+                """{"model":"$model","messages":[{"role":"user","content":"hi"}]}""")
+            assertEquals(200, response.statusCode(), response.body())
+            assertContains(response.body(), "fixture output")
+        }
+    }
+
     @Test fun openAiAndGeminiShareHttpAndCaptureTheRealResponse() = runBlocking {
         val profiles = listOf(Account(label = "fixture", signedIn = true))
         fixture(profiles) { service ->
@@ -1140,6 +1173,7 @@ class LocalGatewayTest {
         beforeSign: suspend () -> Unit = {}, settings: (GatewayConfig) -> GatewayConfig = { it },
         isEditing: (String) -> Boolean = { false }, power: StreamPower = StreamPower { AutoCloseable {} },
         benefitTierReply: () -> Pair<Int, String> = { 200 to "[0]" },
+        listModelsReply: String? = null,
         benefitTierSetCookie: () -> String? = { null },
         onAfterFirstGenerationAttempt: (((String, String) -> Unit) -> Unit)? = null,
         onGenerationExchange: ((com.sun.net.httpserver.HttpExchange) -> Boolean)? = null,
@@ -1167,8 +1201,11 @@ class LocalGatewayTest {
                     benefitTierSetCookie()?.let { exchange.responseHeaders.add("Set-Cookie", it) }
                     benefitTierReply()
                 }
-                "/ListModels" -> 200 to wireList(wireList(wire(0 to value("models/gemini-4-neon"), 3 to value("Neon"), 6 to value(65_536),
-                    7 to wireList(value("generateContent")), 64 to wireList(value(1), value(91)), 85 to value(1_048_576)))).toString()
+                "/ListModels" -> 200 to (listModelsReply ?: wireList(wireList(wire(
+                    0 to value("models/gemini-4-neon"), 3 to value("Neon"), 6 to value(65_536),
+                    7 to wireList(value("generateContent")), 64 to wireList(value(1), value(91)),
+                    85 to value(1_048_576),
+                ))).toString())
                 else -> {
                     val callNum = calls.incrementAndGet()
                     onGenerationTierHeader(exchange.requestHeaders.getFirst("x-aistudio-g1-tier"))
